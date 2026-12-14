@@ -8,6 +8,7 @@ import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { appendEvent, readEvents, reduce } from "./store.js";
+import { recordReceipt, registryEnabled } from "./registry.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -74,6 +75,23 @@ app.use((req, res, next) => {
       payer: settle.payer || "",
       facilitator: FACILITATOR_URL,
     }).catch((err) => console.error("store write failed:", err.message));
+
+    // Write the same settle into the receipt registry, if one is configured.
+    // Fire and forget: the payment already succeeded, so a registry problem
+    // must never turn a 200 into an error.
+    if (registryEnabled) {
+      recordReceipt({
+        routeKey,
+        payer: settle.payer || "",
+        amountAtomic: dollarsToAtomic(price),
+        txHash: settle.transaction,
+      })
+        .then((out) => {
+          if (out.skipped) console.warn("registry skipped:", out.skipped);
+          else console.log(`registry: receipt ${out.index} for ${settle.transaction.slice(0, 12)} (${out.hash})`);
+        })
+        .catch((err) => console.error("registry write failed:", err.message));
+    }
   });
   next();
 });

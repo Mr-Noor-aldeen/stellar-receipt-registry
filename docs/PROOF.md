@@ -17,6 +17,18 @@ curl -s https://horizon-testnet.stellar.org/transactions/<hash> | jq '{successfu
 
 Both payments were made by this project's own `npm run pay` against its own paid API. Each receipt stores the payment's transaction hash, so the number on the contract traces back to the payment that produced it.
 
+## Second round, written by the server itself
+
+After the server learned to write receipts, two more payments went through `npm run pay` with `REGISTRY_CONTRACT_ID` set. For these the server wrote the receipt itself, from the settle it had just recorded, with no manual step.
+
+| What | Transaction |
+| --- | --- |
+| Payment, `/api/summarize`, 0.001 USDC | `d18db8c6be88870846f2a60a7b6177bab2cb0861d0bf7b5676cd4d399d0609d9` |
+| Payment, `/api/price-feed`, 0.0005 USDC | `052d95e19a127d4cd0a96ee350889ad5732bf2a57b765ae9ec935c1bd780dcd1` |
+| Receipt for the price-feed payment, index 3 | `0b639403674d20fca51cebe5213872866e8d0cbedc39c7d3062269efc2b6e671` |
+
+The contract now holds four receipts: indices 0 and 1 from the first round, written by hand, and 2 and 3 from this round, written by the server. `get` on index 2 returns the `d18db8c6...` payment hash and index 3 returns `052d95e1...`.
+
 ## The contract
 
 | Field | Value |

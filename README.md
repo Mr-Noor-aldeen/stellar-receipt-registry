@@ -16,12 +16,12 @@ The idea in one line: a receipt, not a dashboard that repeats what a server clai
 Runs today, verified on testnet:
 
 - The paid endpoints settle real USDC payments through two different facilitators, and the indexer confirms each one against Horizon.
-- The receipt registry is deployed, initialised, and holds two receipts written for two real payments. Reading the contract back returns the same totals the payments add up to.
+- The receipt registry is deployed and initialised. With `REGISTRY_CONTRACT_ID` set, the server writes a receipt to it itself, right after a settle, and the contract holds four receipts for four real payments. Reading the contract back returns the same totals the payments add up to.
 - `cargo test` in `contracts/receipt-registry` runs 8 tests over the contract logic.
 
 Not wired yet, stated plainly:
 
-- The server still records settles to its own `data/payments.jsonl`. It does not call the contract automatically; writing a receipt is a separate, documented command today.
+- The server still writes settles to its own `data/payments.jsonl` as well. The registry write happens alongside that, fire and forget, and it is off unless `REGISTRY_CONTRACT_ID` and `SELLER_SECRET` are set.
 - The indexer reads Horizon, not the contract. The dashboard shows the indexer's numbers, not the contract's totals.
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
 - No hosted deployment. Everything runs on localhost, on testnet only, with throwaway keys.
@@ -41,6 +41,12 @@ npm install
 cp .env.example .env
 npm run setup     # free testnet accounts and USDC, writes .env
 npm run demo      # starts the paid API and the indexer
+```
+
+To have each settle written into the receipt registry as well, put the contract id in `.env`:
+
+```bash
+REGISTRY_CONTRACT_ID=CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA
 ```
 
 Then open <http://localhost:4021/> and, in a second shell:
@@ -83,10 +89,13 @@ Two payments made by this project's own `npm run pay`, and the receipt written f
 | Receipt for it | [`611636a5...8e47`](https://stellar.expert/explorer/testnet/tx/611636a52e36cb7eaf97469a5c9574d30fe4b9acd916438c1b862679e3848e47) |
 | Payment, `/api/price-feed`, 0.0005 USDC | [`1807f4a5...0bab`](https://stellar.expert/explorer/testnet/tx/1807f4a56ad94cbe21dbe3561a31f1abe189a5eb70dc55e71662cde6cf8e0bab) |
 | Receipt for it | [`952593ae...29e8`](https://stellar.expert/explorer/testnet/tx/952593ae1043ac469c8d24362ff75b964301188489a7f36a9b1f9171302e29e8) |
+| Payment, `/api/summarize`, 0.001 USDC, receipt written by the server itself | [`d18db8c6...09d9`](https://stellar.expert/explorer/testnet/tx/d18db8c6be88870846f2a60a7b6177bab2cb0861d0bf7b5676cd4d399d0609d9) |
+| Payment, `/api/price-feed`, 0.0005 USDC, receipt written by the server itself | [`052d95e1...dcd1`](https://stellar.expert/explorer/testnet/tx/052d95e19a127d4cd0a96ee350889ad5732bf2a57b765ae9ec935c1bd780dcd1) |
+| Receipt for it, index 3 | [`0b639403...e671`](https://stellar.expert/explorer/testnet/tx/0b639403674d20fca51cebe5213872866e8d0cbedc39c7d3062269efc2b6e671) |
 | Registry deployed | [`5339c80d...452a`](https://stellar.expert/explorer/testnet/tx/5339c80d635ffaeccb369e2652e13279de1c923a05a7e59d635199abe2d5452a) |
 | Registry `init` | [`6fec594a...5bd7`](https://stellar.expert/explorer/testnet/tx/6fec594a271e512ba7c5154effcd0b2a8d3c12f89efa912328791147fdc85bd7) |
 
-Reading the contract back after the two records returns `count` 2, `total_for_endpoint(summarize)` 10000, `total_for_endpoint(price_feed)` 5000, and `total_for_payer` 5000 for the second payer. Details and how to re-check each hash: [docs/PROOF.md](docs/PROOF.md).
+The first two receipts were written by hand with the command in the contract README, before the server could do it. The last two were written by the server itself, from the settle it had just recorded. Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 20000, `total_for_endpoint(price_feed)` 10000, and `total_for_payer` 10000 for the second payer. Details and how to re-check each hash: [docs/PROOF.md](docs/PROOF.md).
 
 ## Next
 

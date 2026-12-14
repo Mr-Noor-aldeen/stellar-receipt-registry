@@ -39,7 +39,7 @@ echo "== check 2: settle responses carry a transaction hash"
 run_payment() {
   local out
   out=$(node scripts/pay.mjs "$@" 2>&1)
-  printf '%s\n' "$out" | tail -2
+  printf '%s\n' "$out" | tail -2 >&2
   printf '%s\n' "$out" | grep -o '"transaction":"[0-9a-f]\{64\}"' | head -1 | cut -d'"' -f4
 }
 HASH_A=$(run_payment)
@@ -75,19 +75,21 @@ echo "== check 4: Horizon agrees with each hash"
 check_horizon() {
   local hash="$1" expect_atomic="$2"
   curl -s "https://horizon-testnet.stellar.org/transactions/$hash" > /tmp/gate-tx.json
-  curl -s "https://horizon-testnet.stellar.org/transactions/$hash/operations" > /tmp/gate-ops.json
+  curl -s "https://horizon-testnet.stellar.org/transactions/$hash/effects" > /tmp/gate-fx.json
   node -e '
 const fs=require("fs");
 const tx=JSON.parse(fs.readFileSync("/tmp/gate-tx.json","utf8"));
-const ops=JSON.parse(fs.readFileSync("/tmp/gate-ops.json","utf8"));
+const fx=JSON.parse(fs.readFileSync("/tmp/gate-fx.json","utf8"));
 const hash=process.argv[1], want=Number(process.argv[2]), payTo=process.argv[3];
 if(!tx.successful){console.log(`FAIL  ${hash.slice(0,12)} not successful`);process.exit(1)}
-const pay=(ops._embedded?.records||[]).find(o=>o.type==="payment"&&String(o.asset_code||"").toUpperCase()==="USDC");
-if(!pay){console.log(`FAIL  ${hash.slice(0,12)} has no USDC payment op`);process.exit(1)}
-const got=Math.round(Number(pay.amount)*1e7);
+// The x402 charge is a Soroban invoke of the USDC contract, so the amount and
+// the payee show up as effects, not as a classic payment operation.
+const credit=(fx._embedded?.records||[]).find(e=>e.type==="account_credited"&&String(e.asset_code||"").toUpperCase()==="USDC");
+if(!credit){console.log(`FAIL  ${hash.slice(0,12)} credits no USDC`);process.exit(1)}
+const got=Math.round(Number(credit.amount)*1e7);
 const okAmount = got===want;
-const okPayee = !payTo || pay.to===payTo;
-console.log(`${okAmount&&okPayee?"PASS":"FAIL"}  ${hash.slice(0,12)} successful, USDC ${pay.amount} to ${pay.to.slice(0,6)}... (expected ${want} atomic to ${payTo?payTo.slice(0,6)+"...":"any"})`);
+const okPayee = !payTo || credit.account===payTo;
+console.log(`${okAmount&&okPayee?"PASS":"FAIL"}  ${hash.slice(0,12)} successful, credited ${credit.amount} USDC to ${credit.account.slice(0,6)}... (expected ${want} atomic to ${payTo?payTo.slice(0,6)+"...":"any"})`);
 process.exit(okAmount&&okPayee?0:1);
 ' "$hash" "$expect_atomic" "$PAY_TO_ADDR" || FAILED=1
 }

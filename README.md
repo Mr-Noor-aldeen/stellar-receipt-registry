@@ -32,16 +32,32 @@ Deployed on testnet at `CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA
 
 A receipt stores the endpoint, the payer, the amount in atomic units, and the transaction hash of the payment it came from. The same transaction hash cannot be recorded twice, so a payment cannot be counted twice. Only the seller address stored by `init` may record. The full function and error list is in [contracts/receipt-registry/README.md](contracts/receipt-registry/README.md).
 
-## Run the app
+## Run it on a fresh clone (the path that was tested)
 
 Requirements: Node 20 or newer. No Docker, no database, no signup.
 
 ```bash
-npm install
-cp .env.example .env
+npm ci
 npm run setup     # free testnet accounts and USDC, writes .env
-npm run demo      # starts the paid API and the indexer
+npm run demo      # in one shell: the paid API and the indexer
 ```
+
+Then open <http://localhost:4021/> and, in a second shell, run the checks or just pay by hand:
+
+```bash
+./demo.sh                                  # the four checks below
+npm run pay                                # or: buyer pays for /api/summarize
+npm run pay -- /api/price-feed --with BUYER2
+```
+
+`./demo.sh` runs `scripts/gate-check.sh`, which fires two payments from two different payer keys and checks four things:
+
+1. the paid endpoint answers with a real 402 that carries payment requirements (price, asset, payee);
+2. the settle response carries a transaction hash;
+3. that hash shows up in the dashboard data within 30 seconds, with the elapsed time printed;
+4. the hash resolves on Horizon to a successful transaction that credits the right amount of USDC to the seller.
+
+It prints PASS or FAIL per check and exits non-zero if any fails. Two different payer keys pay, so the rows cannot come from one reused fixture. This was run on a fresh clone with no `.env` and no `node_modules`, and all four checks passed.
 
 To have each settle written into the receipt registry as well, put the contract id in `.env`:
 
@@ -49,14 +65,18 @@ To have each settle written into the receipt registry as well, put the contract 
 REGISTRY_CONTRACT_ID=CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA
 ```
 
-Then open <http://localhost:4021/> and, in a second shell:
+Every key `npm run setup` creates is a throwaway testnet key, `.env` is gitignored, and nothing here touches mainnet or real money.
+
+## Docker (provided, not yet run)
+
+`Dockerfile` and `docker-compose.yml` bring the same app up in one container, creating its own throwaway keys on first start:
 
 ```bash
-npm run pay                                        # buyer pays for /api/summarize
-npm run pay -- /api/price-feed --with BUYER2       # a second agent pays for another endpoint
+docker compose up -d
+./demo.sh
 ```
 
-The dashboard updates within about five seconds: the server records the settle, the indexer confirms the hash on Horizon, then the row appears. Every key `npm run setup` creates is a throwaway testnet key, `.env` is gitignored, and nothing here touches mainnet or real money.
+They have not been run. The machine this was built on has no Docker, so the container path is checked only statically: the compose file parses, the `node:22-bookworm-slim` tag exists, every path and script they reference is in this repository, and the start command creates a `.env` when the clone has none. Until someone runs it, treat the local path above as the tested one.
 
 ## Run the contract
 

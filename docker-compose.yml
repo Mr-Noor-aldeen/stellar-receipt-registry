@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "4021:4021"
+    environment:
+      PORT: "4021"
+    command: bash -lc 'if [ ! -f .env ]; then npm run setup; fi; exec bash scripts/demo.sh'
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4021/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

@@ -52,6 +52,21 @@ const app = express();
 // Registered before the payment middleware so it sees every response.
 app.use((req, res, next) => {
   res.on("finish", () => {
+    // The 402 is the interesting half of the handshake: it carries the price,
+    // the payee and the asset the client has to pay. Log it so a demo run can
+    // show it happened.
+    if (res.statusCode === 402) {
+      const challenge = res.getHeader("PAYMENT-REQUIRED") || res.getHeader("X-PAYMENT-REQUIRED") || "";
+      const decoded = (() => {
+        try {
+          return Buffer.from(String(challenge), "base64").toString("utf8");
+        } catch {
+          return String(challenge);
+        }
+      })();
+      console.log(`402 ${req.method} ${req.path} payment-required: ${decoded.slice(0, 400)}`);
+      return;
+    }
     if (res.statusCode !== 200) return;
     const raw = res.getHeader("PAYMENT-RESPONSE") || res.getHeader("X-PAYMENT-RESPONSE");
     if (!raw) return;

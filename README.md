@@ -1,0 +1,99 @@
+# Stellar receipt registry
+
+Software agents can pay for API calls over x402, but the seller has no way to show what was actually earned. This project gives the seller two things: a paywall that settles USDC on Stellar testnet without accounts, cards or invoices, and a record of each payment that anyone can read back from the chain instead of trusting the seller's database.
+
+## What is here
+
+- **Paid API** (`src/server.js`). Answers two endpoints only after a facilitator settles a USDC payment over x402.
+- **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC transfer inside it: right payee, right amount. Anything that does not match is marked and never counted.
+- **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, refreshed every two seconds.
+- **Receipt registry** (`contracts/receipt-registry/`). A Soroban contract. The seller writes one receipt per settled payment into it, and the totals can be read back from the contract by anyone.
+
+The idea in one line: a receipt, not a dashboard that repeats what a server claims.
+
+## What runs today, and what does not
+
+Runs today, verified on testnet:
+
+- The paid endpoints settle real USDC payments through two different facilitators, and the indexer confirms each one against Horizon.
+- The receipt registry is deployed, initialised, and holds two receipts written for two real payments. Reading the contract back returns the same totals the payments add up to.
+- `cargo test` in `contracts/receipt-registry` runs 8 tests over the contract logic.
+
+Not wired yet, stated plainly:
+
+- The server still records settles to its own `data/payments.jsonl`. It does not call the contract automatically; writing a receipt is a separate, documented command today.
+- The indexer reads Horizon, not the contract. The dashboard shows the indexer's numbers, not the contract's totals.
+- The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
+- No hosted deployment. Everything runs on localhost, on testnet only, with throwaway keys.
+
+## The contract
+
+Deployed on testnet at `CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA`.
+
+A receipt stores the endpoint, the payer, the amount in atomic units, and the transaction hash of the payment it came from. The same transaction hash cannot be recorded twice, so a payment cannot be counted twice. Only the seller address stored by `init` may record. The full function and error list is in [contracts/receipt-registry/README.md](contracts/receipt-registry/README.md).
+
+## Run the app
+
+Requirements: Node 20 or newer. No Docker, no database, no signup.
+
+```bash
+npm install
+cp .env.example .env
+npm run setup     # free testnet accounts and USDC, writes .env
+npm run demo      # starts the paid API and the indexer
+```
+
+Then open <http://localhost:4021/> and, in a second shell:
+
+```bash
+npm run pay                                        # buyer pays for /api/summarize
+npm run pay -- /api/price-feed --with BUYER2       # a second agent pays for another endpoint
+```
+
+The dashboard updates within about five seconds: the server records the settle, the indexer confirms the hash on Horizon, then the row appears. Every key `npm run setup` creates is a throwaway testnet key, `.env` is gitignored, and nothing here touches mainnet or real money.
+
+## Run the contract
+
+Requirements: Rust and the Stellar CLI, only for this half. The app above does not need them.
+
+```bash
+rustup target add wasm32v1-none
+cd contracts/receipt-registry
+cargo test                     # 8 tests, no network
+stellar contract build
+```
+
+To record a receipt by hand, with `--source` set to the seller address stored by `init`:
+
+```bash
+stellar contract invoke --id CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA \
+  --source <SELLER_KEY_ALIAS> --network testnet -- record \
+  --endpoint summarize --payer <PAYER_ADDRESS> --amount 10000 --tx_hash <64_HEX_CHARS>
+```
+
+Amounts are atomic, so 0.001 USDC is `10000` at seven decimals. Endpoint names are Soroban symbols, which allow letters, digits and underscores, so `/api/price-feed` is recorded as `price_feed`.
+
+## Testnet evidence
+
+Two payments made by this project's own `npm run pay`, and the receipt written for each one:
+
+| What | Transaction |
+| --- | --- |
+| Payment, `/api/summarize`, 0.001 USDC | [`74445ce6...ffea`](https://stellar.expert/explorer/testnet/tx/74445ce6ec5362ac3bdc70509d7d3aaa6bc90c4cd8fe498f4aab99abaa2bffea) |
+| Receipt for it | [`611636a5...8e47`](https://stellar.expert/explorer/testnet/tx/611636a52e36cb7eaf97469a5c9574d30fe4b9acd916438c1b862679e3848e47) |
+| Payment, `/api/price-feed`, 0.0005 USDC | [`1807f4a5...0bab`](https://stellar.expert/explorer/testnet/tx/1807f4a56ad94cbe21dbe3561a31f1abe189a5eb70dc55e71662cde6cf8e0bab) |
+| Receipt for it | [`952593ae...29e8`](https://stellar.expert/explorer/testnet/tx/952593ae1043ac469c8d24362ff75b964301188489a7f36a9b1f9171302e29e8) |
+| Registry deployed | [`5339c80d...452a`](https://stellar.expert/explorer/testnet/tx/5339c80d635ffaeccb369e2652e13279de1c923a05a7e59d635199abe2d5452a) |
+| Registry `init` | [`6fec594a...5bd7`](https://stellar.expert/explorer/testnet/tx/6fec594a271e512ba7c5154effcd0b2a8d3c12f89efa912328791147fdc85bd7) |
+
+Reading the contract back after the two records returns `count` 2, `total_for_endpoint(summarize)` 10000, `total_for_endpoint(price_feed)` 5000, and `total_for_payer` 5000 for the second payer. Details and how to re-check each hash: [docs/PROOF.md](docs/PROOF.md).
+
+## Next
+
+1. Have the server write the receipt itself, right after a settle, instead of leaving it to a manual command.
+2. Have the indexer read the registry, so the dashboard's totals come from the chain and not from Horizon alone.
+3. Give the endpoints real answers instead of demo data.
+
+## License
+
+MIT.

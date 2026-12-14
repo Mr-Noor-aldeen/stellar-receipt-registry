@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent payments</title>
+    <style>
+      :root { color-scheme: light dark; --line: #d8d8d8; --muted: #6b6b6b; }
+      body { margin: 0; padding: 24px; font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 980px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      p.sub { margin: 0 0 24px; color: var(--muted); }
+      .totals { display: flex; gap: 32px; flex-wrap: wrap; margin-bottom: 28px; }
+      .total b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+      .total span { color: var(--muted); font-size: 13px; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 28px; font-variant-numeric: tabular-nums; }
+      th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+      th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+      td.num, th.num { text-align: right; }
+      code { font: 13px ui-monospace, monospace; }
+      .pending { color: var(--muted); }
+      .payment { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .payment .what { flex: 1 1 auto; font-weight: 500; }
+      .payment .amt { font-variant-numeric: tabular-nums; }
+      .payment .meta { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 13px; }
+      .payment.pending { opacity: .6; }
+      @media (max-width: 600px) {
+        body { padding: 18px; }
+        .totals { gap: 20px 28px; }
+        .total b { font-size: 22px; }
+        th.agents, td.agents { display: none; }
+        th, td { padding: 7px 6px; }
+      }
+      a { color: inherit; }
+      #empty { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <h1>What our API endpoints earned</h1>
+    <p class="sub">USDC on Stellar testnet, settled through x402. A payment counts only after the indexer reads the amount and the payee out of the transaction.</p>
+    <div class="totals">
+      <div class="total"><b id="earned">0.0000000</b><span>USDC earned</span></div>
+      <div class="total"><b id="payments">0</b><span>confirmed payments</span></div>
+      <div class="total"><b id="payers">0</b><span>distinct agents</span></div>
+      <div class="total"><b id="pending">0</b><span>awaiting chain</span></div>
+    </div>
+    <h2 style="font-size: 15px">By endpoint</h2>
+    <table>
+      <thead><tr><th>Endpoint</th><th class="num">Payments</th><th class="num agents">Agents</th><th class="num">Earned (USDC)</th></tr></thead>
+      <tbody id="endpoints"></tbody>
+    </table>
+    <h2 style="font-size: 15px">Latest payments</h2>
+    <div id="payments-list"></div>
+    <p id="empty">No payments yet. Hit a paid endpoint with <code>npm run pay</code>.</p>
+    <script src="/app.js"></script>
+  </body>
+</html>

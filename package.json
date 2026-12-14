@@ -1,0 +1,26 @@
+{
+  "name": "stellar-receipt-registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An indexer, a dashboard and a Soroban receipt registry that show what each paid API endpoint earned, from which agents, settled in USDC on Stellar testnet over x402.",
+  "scripts": {
+    "start": "node src/server.js",
+    "indexer": "node src/indexer.js",
+    "demo": "bash scripts/demo.sh",
+    "setup": "node scripts/setup-testnet.mjs",
+    "pay": "node scripts/pay.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.34.0",
+    "@x402/express": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "express": "^5.3.0"
+  },
+  "license": "MIT"
+}

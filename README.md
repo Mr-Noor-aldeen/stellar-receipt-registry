@@ -12,9 +12,12 @@ Requirements: Node 20 or newer for the app. Rust and the Stellar CLI only if you
 
 ```bash
 npm ci
-npm run setup     # throwaway testnet keys, USDC trustlines, testnet USDC, writes .env
-npm run demo      # the one command that starts the demo: paid API and indexer together
+npm run setup              # throwaway testnet keys, USDC trustlines, testnet USDC, writes .env
+npm run registry:deploy    # your own receipt contract on testnet, wired into .env
+npm run demo               # the one command that starts the demo: paid API and indexer together
 ```
+
+`npm run registry:deploy` uploads the contract wasm, creates a contract instance owned by the seller key your clone just generated, runs `init`, and writes `REGISTRY_CONTRACT_ID` into `.env`. It takes about fifteen seconds and prints the upload, create and init hashes. That is why a clone can produce its own on-chain receipt instead of reading ours: the deployment described further down belongs to the author's seller address and will refuse receipts from anyone else.
 
 Then open <http://localhost:4021/>. In a second shell:
 
@@ -72,7 +75,7 @@ Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 200
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
 - The indexer reads Horizon, not the contract, so the dashboard shows the indexer's numbers rather than the contract's totals.
 - The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed.
-- The deployed contract only accepts receipts from the one seller address stored by `init`. If you run `npm run setup` yourself you get new keys, so pointing `REGISTRY_CONTRACT_ID` at this deployment will be refused; deploy your own instance with the commands in the contract README and `init` it with your own seller address. With `REGISTRY_CONTRACT_ID` empty the app still runs and the dashboard still works, it just skips the on-chain receipt.
+- The contract deployed in the evidence table below accepts receipts only from the author's seller address, so it will refuse yours. `npm run registry:deploy` gives you your own instance in one command, which is the path a judge should use. With `REGISTRY_CONTRACT_ID` empty the app still runs and the dashboard still works, it just skips the on-chain receipt.
 - The Docker path (`Dockerfile`, `docker-compose.yml`) is provided and has never been run. The machine this was built on has no Docker. The local path above is the one that was tested.
 - No hosted deployment. Everything runs on localhost, on testnet, with throwaway keys.
 - There is no authentication on the dashboard. It is a local demo, not a hosted product.
@@ -87,8 +90,10 @@ A receipt stores the endpoint, the payer, the amount in atomic units, and the tr
 rustup target add wasm32v1-none
 cd contracts/receipt-registry
 cargo test                     # 8 tests, no network
-stellar contract build
+stellar contract build         # rewrites target/wasm32v1-none/release/receipt_registry.wasm
 ```
+
+The committed wasm is that build: 4599 bytes, sha256 starting `c24ec6442423903544fc`.
 
 ## What is in here
 
@@ -98,6 +103,7 @@ stellar contract build
 - **Registry write** (`src/registry.js`). Submits the receipt to the contract over Soroban RPC after a settle.
 - **Receipt registry** (`contracts/receipt-registry/`). The Soroban contract, in Rust, with eight tests.
 - **Gate check** (`scripts/gate-check.sh`, `demo.sh`). The four checks above, in one command.
+- **Contract deploy** (`scripts/deploy-registry.mjs`). Uploads, creates and inits your own contract instance, then wires it into `.env`. It uses `contracts/receipt-registry/receipt_registry.wasm`, which is committed so the command works with Node alone; rebuild it from source with `stellar contract build` if you would rather compile it yourself.
 
 ## Next
 

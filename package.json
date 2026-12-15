@@ -9,7 +9,8 @@
     "indexer": "node src/indexer.js",
     "demo": "bash scripts/demo.sh",
     "setup": "node scripts/setup-testnet.mjs",
-    "pay": "node scripts/pay.mjs"
+    "pay": "node scripts/pay.mjs",
+    "registry:deploy": "node scripts/deploy-registry.mjs"
   },
   "engines": {
     "node": ">=20"

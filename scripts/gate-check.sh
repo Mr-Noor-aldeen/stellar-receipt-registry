@@ -25,7 +25,8 @@ HEADERS=$(curl -s -D - -o /dev/null "$BASE/api/summarize" || true)
 STATUS=$(printf '%s' "$HEADERS" | head -1 | awk '{print $2}')
 CHALLENGE=$(printf '%s' "$HEADERS" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^payment-required:/ {sub(/^[^:]*: */,""); print}')
 if [ "$STATUS" = "402" ] && [ -n "$CHALLENGE" ]; then
-  DECODED=$(printf '%s' "$CHALLENGE" | base64 -d 2>/dev/null || printf '%s' "$CHALLENGE")
+  # Decode with node, not base64: macOS ships a base64 whose -d means something else.
+  DECODED=$(printf '%s' "$CHALLENGE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(Buffer.from(s.trim(),"base64").toString("utf8"))}catch{process.stdout.write(s)}})')
   echo "402 with payment requirements: ${DECODED:0:400}"
   case "$DECODED" in
     *payTo*|*accepts*) pass "402 carries payment requirements" ;;

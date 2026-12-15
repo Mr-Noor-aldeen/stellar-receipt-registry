@@ -39,14 +39,18 @@ Two different payer keys pay, so the rows cannot come from one reused fixture. T
 Environment variables. `npm run setup` writes them into `.env`, which is gitignored and must never be committed. No secrets belong in the repository.
 
 ```bash
-BUYER_SECRET=              # throwaway testnet key
-BUYER2_SECRET=             # throwaway testnet key
-SELLER_SECRET=             # throwaway testnet key
-PAY_TO=                    # the seller address payments settle to
+BUYER_SECRET=              # throwaway testnet key, written by npm run setup
+BUYER2_SECRET=             # throwaway testnet key, written by npm run setup
+SELLER_SECRET=             # throwaway testnet key, written by npm run setup
+PAY_TO=                    # the seller address payments settle to, written by npm run setup
 NETWORK=stellar:testnet
-REGISTRY_CONTRACT_ID=      # optional: write each settle into the receipt contract
-SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
+PORT=4021
+FACILITATOR_URL=           # the x402 facilitator the server verifies and settles with
+HORIZON_URL=               # the Horizon endpoint the indexer reads
+REGISTRY_CONTRACT_ID=      # written by npm run registry:deploy; empty means no on-chain receipt
 ```
+
+`SOROBAN_RPC_URL` is optional and defaults to `https://soroban-testnet.stellar.org`; `npm run registry:deploy` and the server read it but never write it.
 
 Every key is a throwaway testnet key, nothing here touches mainnet, and no payment costs real money.
 

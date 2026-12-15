@@ -78,7 +78,7 @@ Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 200
 
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
 - The indexer reads Horizon, not the contract, so the dashboard shows the indexer's numbers rather than the contract's totals.
-- The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed.
+- The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed. It lands a few seconds after the payment, so if you read the contract the instant a payment returns you may still see the previous count.
 - The contract deployed in the evidence table below accepts receipts only from the author's seller address, so it will refuse yours. `npm run registry:deploy` gives you your own instance in one command, which is the path a judge should use. With `REGISTRY_CONTRACT_ID` empty the app still runs and the dashboard still works, it just skips the on-chain receipt.
 - The Docker path (`Dockerfile`, `docker-compose.yml`) is provided and has never been run. The machine this was built on has no Docker. The local path above is the one that was tested.
 - No hosted deployment. Everything runs on localhost, on testnet, with throwaway keys.

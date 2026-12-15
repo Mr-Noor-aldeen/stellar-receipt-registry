@@ -4,9 +4,31 @@
 
 **Who it is for.** A developer or a small team selling API calls to software agents, who needs a paywall without accounts, cards or invoices, and a revenue figure they can show a customer or an auditor without asking them to trust a database.
 
-**How to run it.** `npm ci`, then `npm run setup`, then `npm run demo`, then open <http://localhost:4021/>; `./demo.sh` in a second shell runs four checks and prints PASS or FAIL for each.
+**How to run it.** Two ways, and you can pick either: check the author's deployment in a browser with nothing installed, or run the whole thing yourself in about two minutes and get your own contract and your own receipts. Both are below.
 
-## How to run
+## Path 1: check it in a browser (nothing to install)
+
+Everything here is already on Stellar testnet, published from this project's own runs. Nothing to clone, nothing to pay.
+
+Contract: [`CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA`](https://stellar.expert/explorer/testnet/contract/CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA)
+
+| Transaction | What it proves |
+| --- | --- |
+| [`5339c80d…452a`](https://stellar.expert/explorer/testnet/tx/5339c80d635ffaeccb369e2652e13279de1c923a05a7e59d635199abe2d5452a) | the registry contract was deployed |
+| [`6fec594a…5bd7`](https://stellar.expert/explorer/testnet/tx/6fec594a271e512ba7c5154effcd0b2a8d3c12f89efa912328791147fdc85bd7) | `init` stored the seller address the contract accepts receipts from |
+| [`74445ce6…ffea`](https://stellar.expert/explorer/testnet/tx/74445ce6ec5362ac3bdc70509d7d3aaa6bc90c4cd8fe498f4aab99abaa2bffea) | a real 0.001 USDC payment settled for `/api/summarize` |
+| [`611636a5…8e47`](https://stellar.expert/explorer/testnet/tx/611636a52e36cb7eaf97469a5c9574d30fe4b9acd916438c1b862679e3848e47) | the receipt written for that payment, by hand, before the server could do it |
+| [`1807f4a5…0bab`](https://stellar.expert/explorer/testnet/tx/1807f4a56ad94cbe21dbe3561a31f1abe189a5eb70dc55e71662cde6cf8e0bab) | a real 0.0005 USDC payment settled for `/api/price-feed` |
+| [`952593ae…29e8`](https://stellar.expert/explorer/testnet/tx/952593ae1043ac469c8d24362ff75b964301188489a7f36a9b1f9171302e29e8) | the receipt written for that payment, also by hand |
+| [`d18db8c6…09d9`](https://stellar.expert/explorer/testnet/tx/d18db8c6be88870846f2a60a7b6177bab2cb0861d0bf7b5676cd4d399d0609d9) | a payment after the server learned to write receipts itself |
+| [`052d95e1…dcd1`](https://stellar.expert/explorer/testnet/tx/052d95e19a127d4cd0a96ee350889ad5732bf2a57b765ae9ec935c1bd780dcd1) | a second such payment, from the other payer key |
+| [`0b639403…e671`](https://stellar.expert/explorer/testnet/tx/0b639403674d20fca51cebe5213872866e8d0cbedc39c7d3062269efc2b6e671) | the receipt the server wrote for that payment, index 3 |
+
+Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 20000, `total_for_endpoint(price_feed)` 10000, and `total_for_payer` 10000 for the second payer. Those match the four payments above, and each receipt stores the payment hash it came from, so the number traces to a payment rather than to a log line.
+
+One limit of this path, stated plainly: that deployment accepts receipts only from the author's seller address, so it will refuse yours. That is what Path 2 is for.
+
+## Path 2: run it yourself (your own contract, your own keys)
 
 Requirements: Node 22 is what every run in this repository used. Node 20 or newer is claimed and untested on 20. Rust and the Stellar CLI are needed only if you want to build the contract yourself; `npm run registry:deploy` does not need them, because the compiled wasm is committed.
 
@@ -21,15 +43,15 @@ npm run registry:deploy    # your own receipt contract on testnet, wired into .e
 npm run demo               # the one command that starts the demo: paid API and indexer together
 ```
 
-`npm run registry:deploy` uploads the contract wasm, creates a contract instance owned by the seller key your clone just generated, runs `init`, and writes `REGISTRY_CONTRACT_ID` into `.env`. It takes about fifteen seconds and prints the upload, create and init hashes. That is why a clone can produce its own on-chain receipt instead of reading ours: the deployment described further down belongs to the author's seller address and will refuse receipts from anyone else.
-
-Then open <http://localhost:4021/>. In a second shell:
+Then open <http://localhost:4021/>, and in a second shell:
 
 ```bash
 ./demo.sh          # fires two payments from two payer keys and runs the four checks
 npm run pay        # or pay by hand: buyer pays for /api/summarize
 npm run pay -- /api/price-feed --with BUYER2
 ```
+
+`npm run registry:deploy` uploads the committed contract wasm, creates a contract instance owned by the seller key your clone just generated, runs `init`, and writes `REGISTRY_CONTRACT_ID` into `.env`. It takes about fifteen seconds and prints the upload, create and init hashes. From then on the server writes a receipt into your contract after each settle, so the on-chain half is yours rather than ours.
 
 `./demo.sh` runs `scripts/gate-check.sh`, which checks four things and prints a line for each:
 
@@ -56,41 +78,19 @@ REGISTRY_CONTRACT_ID=      # written by npm run registry:deploy; empty means no 
 
 `SOROBAN_RPC_URL` is optional and defaults to `https://soroban-testnet.stellar.org`; `npm run registry:deploy` and the server read it but never write it.
 
-Every key is a throwaway testnet key, nothing here touches mainnet, and no payment costs real money.
-
-## Evidence on testnet
-
-Contract: `CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA`
-
-Every hash below comes from a run of this project, and the table says what each one proves. Check any of them at `https://stellar.expert/explorer/testnet/tx/<hash>`, or with Horizon: `curl -s https://horizon-testnet.stellar.org/transactions/<hash> | jq '{successful, ledger, created_at}'`.
-
-| Hash | What it proves |
-| --- | --- |
-| `5339c80d635ffaeccb369e2652e13279de1c923a05a7e59d635199abe2d5452a` | the registry contract was deployed |
-| `6fec594a271e512ba7c5154effcd0b2a8d3c12f89efa912328791147fdc85bd7` | `init` stored the seller address the contract accepts receipts from |
-| `74445ce6ec5362ac3bdc70509d7d3aaa6bc90c4cd8fe498f4aab99abaa2bffea` | a real 0.001 USDC payment settled for `/api/summarize` |
-| `611636a52e36cb7eaf97469a5c9574d30fe4b9acd916438c1b862679e3848e47` | the receipt written for that payment, by hand, before the server could do it |
-| `1807f4a56ad94cbe21dbe3561a31f1abe189a5eb70dc55e71662cde6cf8e0bab` | a real 0.0005 USDC payment settled for `/api/price-feed` |
-| `952593ae1043ac469c8d24362ff75b964301188489a7f36a9b1f9171302e29e8` | the receipt written for that payment, also by hand |
-| `d18db8c6be88870846f2a60a7b6177bab2cb0861d0bf7b5676cd4d399d0609d9` | a payment after the server learned to write receipts itself |
-| `052d95e19a127d4cd0a96ee350889ad5732bf2a57b765ae9ec935c1bd780dcd1` | a second such payment, from the other payer key |
-| `0b639403674d20fca51cebe5213872866e8d0cbedc39c7d3062269efc2b6e671` | the receipt the server wrote for that payment, index 3 |
-
-Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 20000, `total_for_endpoint(price_feed)` 10000, and `total_for_payer` 10000 for the second payer. Those match the four payments above, and each receipt stores the payment hash it came from, so the number traces to a payment rather than to a log line.
-
 ## What is unfinished or mocked
 
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
 - The indexer reads Horizon, not the contract, so the dashboard shows the indexer's numbers rather than the contract's totals.
 - The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed. It lands a few seconds after the payment, so if you read the contract the instant a payment returns you may still see the previous count.
-- The contract deployed in the evidence table below accepts receipts only from the author's seller address, so it will refuse yours. `npm run registry:deploy` gives you your own instance in one command, which is the path a judge should use. With `REGISTRY_CONTRACT_ID` empty the app still runs and the dashboard still works, it just skips the on-chain receipt.
+- The contract deployed in Path 1 accepts receipts only from the author's seller address, so it will refuse yours. `npm run registry:deploy` gives you your own instance in one command, which is the path a judge should use.
 - The Docker path (`Dockerfile`, `docker-compose.yml`) is provided and has never been run. The machine this was built on has no Docker. The local path above is the one that was tested.
 - No hosted deployment. Everything runs on localhost, on testnet, with throwaway keys.
 - There is no authentication on the dashboard. It is a local demo, not a hosted product.
 
 ## The contract
 
-Deployed at `CAAARPBNBCU2QLPZOUZR3U4FREW4MRYKXQOHGRAF6TTH7XKVHXIO5ZTA`.
+Source in `contracts/receipt-registry/`, Rust, Soroban SDK 30.
 
 A receipt stores the endpoint, the payer, the amount in atomic units, and the transaction hash of the payment it came from. The same transaction hash cannot be recorded twice, so a payment cannot be counted twice. Only the seller address stored by `init` may record. The function and error list is in [contracts/receipt-registry/README.md](contracts/receipt-registry/README.md).
 
@@ -110,8 +110,8 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 - **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, refreshed every two seconds.
 - **Registry write** (`src/registry.js`). Submits the receipt to the contract over Soroban RPC after a settle.
 - **Receipt registry** (`contracts/receipt-registry/`). The Soroban contract, in Rust, with eight tests.
+- **Contract deploy** (`scripts/deploy-registry.mjs`). Uploads, creates and inits your own contract instance, then wires it into `.env`. It uses `contracts/receipt-registry/receipt_registry.wasm`, which is committed so the command works with Node alone.
 - **Gate check** (`scripts/gate-check.sh`, `demo.sh`). The four checks above, in one command.
-- **Contract deploy** (`scripts/deploy-registry.mjs`). Uploads, creates and inits your own contract instance, then wires it into `.env`. It uses `contracts/receipt-registry/receipt_registry.wasm`, which is committed so the command works with Node alone; rebuild it from source with `stellar contract build` if you would rather compile it yourself.
 
 ## Next
 

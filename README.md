@@ -72,6 +72,7 @@ Reading the contract back returns `count` 4, `total_for_endpoint(summarize)` 200
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
 - The indexer reads Horizon, not the contract, so the dashboard shows the indexer's numbers rather than the contract's totals.
 - The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed.
+- The deployed contract only accepts receipts from the one seller address stored by `init`. If you run `npm run setup` yourself you get new keys, so pointing `REGISTRY_CONTRACT_ID` at this deployment will be refused; deploy your own instance with the commands in the contract README and `init` it with your own seller address. With `REGISTRY_CONTRACT_ID` empty the app still runs and the dashboard still works, it just skips the on-chain receipt.
 - The Docker path (`Dockerfile`, `docker-compose.yml`) is provided and has never been run. The machine this was built on has no Docker. The local path above is the one that was tested.
 - No hosted deployment. Everything runs on localhost, on testnet, with throwaway keys.
 - There is no authentication on the dashboard. It is a local demo, not a hosted product.

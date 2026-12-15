@@ -8,7 +8,11 @@
 
 ## How to run
 
-Requirements: Node 20 or newer for the app. Rust and the Stellar CLI only if you want to build the contract yourself.
+Requirements: Node 22 is what every run in this repository used. Node 20 or newer is claimed and untested on 20. Rust and the Stellar CLI are needed only if you want to build the contract yourself; `npm run registry:deploy` does not need them, because the compiled wasm is committed.
+
+It also needs internet access to four services: friendbot, which funds the throwaway accounts; Horizon, which the indexer reads transactions from; the Stellar DEX, where `npm run setup` buys testnet USDC; and the x402 facilitator, which verifies and settles each payment. Without them `npm run setup` and the payments fail, and there is nothing to fall back on.
+
+`./demo.sh` needs bash and curl, so macOS and Linux are fine and plain Windows is not.
 
 ```bash
 npm ci

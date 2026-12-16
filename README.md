@@ -6,6 +6,8 @@
 
 **How to run it.** Two ways, and you can pick either: check the author's deployment in a browser with nothing installed, or run the whole thing yourself in about two minutes and get your own contract and your own receipts. Both are below.
 
+**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT.
+
 ## Path 1: check it in a browser (nothing to install)
 
 Everything here is already on Stellar testnet, published from this project's own runs. Nothing to clone, nothing to pay.

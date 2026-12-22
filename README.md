@@ -6,7 +6,9 @@
 
 **How to run it.** Two ways, and you can pick either: check the author's deployment in a browser with nothing installed, or run the whole thing yourself in about two minutes and get your own contract and your own receipts. Both are below.
 
-**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) was written on 22 December 2026, also inside the window.
+**The two paid endpoints.** `/api/summarize?text=...` returns the first sentences of what you send, with word and keyword counts: extractive, deterministic, no model and no key. `/api/price-feed?asset=XLM` returns the mid price of the XLM/USDC order book read from the Stellar DEX through Horizon, with the best bid, best ask and spread it came from, so the number can be checked against the book it came from. Any other asset is refused rather than invented.
+
+**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) and the two endpoints returning real answers instead of demo data were written on 22 December 2026, also inside the window.
 
 ## Path 1: check it in a browser (nothing to install)
 
@@ -82,7 +84,8 @@ REGISTRY_CONTRACT_ID=      # written by npm run registry:deploy; empty means no 
 
 ## What is unfinished or mocked
 
-- The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
+- The price endpoint is one venue and one pair: the XLM/USDC order book on the Stellar DEX, mid price from best bid and ask, cached for ten seconds, and it refuses any other asset with a 400. It is a real market price, not an aggregate and not a price oracle.
+- The summarizer is extractive: it keeps the first few sentences and counts words and keywords. It does not rewrite, so it will not compress a paragraph the way a model would, and it takes at most 4000 characters of input.
 - The indexer reads the contract per payment, but the two numbers are not reconciled automatically. Each counted payment shows the receipt index the contract holds for it, and the contract's own count and per-endpoint totals are shown next to the server's, so a reader can compare them; nothing fails the build when they disagree. The contract's totals also include receipts whose payments the server never logged, such as the two written by hand.
 - Reading the contract costs one Soroban RPC simulation per receipt plus one per endpoint per indexer pass, so it is capped at the newest 25 receipts and is off entirely when `REGISTRY_CONTRACT_ID` is empty.
 - The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed. It lands a few seconds after the payment, so if you read the contract the instant a payment returns you may still see the previous count.
@@ -108,7 +111,7 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 
 ## What is in here
 
-- **Paid API** (`src/server.js`). Answers two endpoints only after a facilitator settles a USDC payment over x402, and logs the 402 with its payment requirements.
+- **Paid API** (`src/server.js`). Answers two endpoints only after a facilitator settles a USDC payment over x402, and logs the 402 with its payment requirements. One endpoint summarizes text extractively; the other returns the XLM/USDC price from the Stellar DEX order book.
 - **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC credit inside it (right payee, right amount), and finds the same payment in the registry contract. Anything that does not match is marked and never counted. The contract alone would prove nothing, because we write it with our own key: it is our own word in a different font. Horizon is the outside party. Reading the payment on Horizon and then finding it again in the contract gives two independent witnesses, and the dashboard shows both for every row.
 - **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, the contract's own count and totals, and the receipt index for each payment, refreshed every two seconds.
 - **Registry write** (`src/registry.js`). Submits the receipt to the contract over Soroban RPC after a settle.
@@ -119,9 +122,8 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 
 ## Next
 
-1. Give the endpoints real answers instead of demo data.
-2. Make a disagreement between the contract and the server's log fail the gate check, rather than only being visible on the dashboard.
-3. Run the Docker path on a machine that has Docker, or drop it.
+1. Make a disagreement between the contract and the server's log fail the gate check, rather than only being visible on the dashboard.
+2. Run the Docker path on a machine that has Docker, or drop it.
 
 ## License
 

@@ -109,7 +109,7 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 ## What is in here
 
 - **Paid API** (`src/server.js`). Answers two endpoints only after a facilitator settles a USDC payment over x402, and logs the 402 with its payment requirements.
-- **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC credit inside it (right payee, right amount), and finds the same payment in the registry contract. Anything that does not match is marked and never counted.
+- **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC credit inside it (right payee, right amount), and finds the same payment in the registry contract. Anything that does not match is marked and never counted. The contract alone would prove nothing, because we write it with our own key: it is our own word in a different font. Horizon is the outside party. Reading the payment on Horizon and then finding it again in the contract gives two independent witnesses, and the dashboard shows both for every row.
 - **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, the contract's own count and totals, and the receipt index for each payment, refreshed every two seconds.
 - **Registry write** (`src/registry.js`). Submits the receipt to the contract over Soroban RPC after a settle.
 - **Registry read** (`src/registry-read.js`). Simulates `count`, `total_for_endpoint` and `get` against the contract over Soroban RPC, with no keys and no transaction, so the dashboard can show what the chain says.

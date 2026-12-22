@@ -17,7 +17,7 @@ curl -s 'https://horizon-testnet.stellar.org/order_book?selling_asset_type=nativ
 
 The `price_usd` the endpoint returns is that `mid`, rounded to seven decimals, for as long as its ten second cache holds. Run on 22 December 2026 it printed best bid 0.1162945, best ask 0.117115, mid 0.1167047, and a paid call to `/api/price-feed` returned 0.1167047.
 
-**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) and the two endpoints returning real answers instead of demo data were written on 22 December 2026, also inside the window.
+**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) and the two endpoints returning real answers instead of demo data were written on 22 December 2026, also inside the window; so were the agent escrow contract, its nine tests, its three scripts and the transactions in docs/ESCROW-PROOF.md.
 
 ## Path 1: check it in a browser (nothing to install)
 

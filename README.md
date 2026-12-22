@@ -128,6 +128,7 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 - **Receipt registry** (`contracts/receipt-registry/`). The Soroban contract, in Rust, with eight tests.
 - **Contract deploy** (`scripts/deploy-registry.mjs`). Uploads, creates and inits your own contract instance, then wires it into `.env`. It uses `contracts/receipt-registry/receipt_registry.wasm`, which is committed so the command works with Node alone.
 - **Gate check** (`scripts/gate-check.sh`, `demo.sh`). The four checks above, in one command.
+- **Agent escrow** (`contracts/agent-escrow/`). A second contract in the same repository, for the other direction: one agent hires another, the money waits in the contract, and it is released on acceptance or refunded after the deadline. Nine tests, its own wasm and three commands; the page is [docs/ESCROW.md](docs/ESCROW.md) and the transactions are in [docs/ESCROW-PROOF.md](docs/ESCROW-PROOF.md).
 
 ## Next
 

@@ -39,6 +39,11 @@ function paymentBlock(payment) {
     const verified = document.createElement("span");
     verified.textContent = "amount and payee read from the chain";
     meta.append(verified);
+  }
+  if (payment.contract_verified) {
+    const receipt = document.createElement("span");
+    receipt.textContent = `receipt #${payment.receipt_index} in the registry contract`;
+    meta.append(receipt);
   } else if (payment.chain_mismatch || payment.chain_failed) {
     const rejected = document.createElement("span");
     rejected.textContent = `not counted: ${payment.chain_mismatch || payment.chain_failed}`;
@@ -67,6 +72,20 @@ async function refresh() {
   document.getElementById("payers").textContent = stats.totals.distinct_payers;
   document.getElementById("pending").textContent =
     stats.totals.pending_payments + (stats.totals.rejected_payments ? ` (${stats.totals.rejected_payments} rejected)` : "");
+
+  const contractLine = document.getElementById("contract-line");
+  document.getElementById("in-contract").textContent = stats.totals.in_contract;
+  if (stats.registry) {
+    const parts = Object.entries(stats.registry.totals || {})
+      .map(([endpoint, atomic]) => `${endpoint} ${usdc(atomic)}`)
+      .join(", ");
+    contractLine.textContent =
+      `Registry contract ${stats.registry.contract} holds ${stats.registry.count} receipts (${parts}), ` +
+      `read ${new Date(stats.registry.read_at).toLocaleTimeString()}.`;
+  } else {
+    contractLine.textContent =
+      "No registry contract configured, so receipts are not read from the chain. Set REGISTRY_CONTRACT_ID to turn this on.";
+  }
 
   const endpointRows = document.getElementById("endpoints");
   endpointRows.replaceChildren(

@@ -36,12 +36,14 @@
   </head>
   <body>
     <h1>What our API endpoints earned</h1>
-    <p class="sub">USDC on Stellar testnet, settled through x402. A payment counts only after the indexer reads the amount and the payee out of the transaction.</p>
+    <p class="sub">USDC on Stellar testnet, settled through x402. A payment counts only after the indexer reads the amount and the payee out of the transaction, then finds the same payment in the receipt registry contract.</p>
+    <p class="sub" id="contract-line"></p>
     <div class="totals">
       <div class="total"><b id="earned">0.0000000</b><span>USDC earned</span></div>
       <div class="total"><b id="payments">0</b><span>confirmed payments</span></div>
       <div class="total"><b id="payers">0</b><span>distinct agents</span></div>
       <div class="total"><b id="pending">0</b><span>awaiting chain</span></div>
+      <div class="total"><b id="in-contract">0</b><span>receipts in the contract</span></div>
     </div>
     <h2 style="font-size: 15px">By endpoint</h2>
     <table>

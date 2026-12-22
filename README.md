@@ -6,7 +6,7 @@
 
 **How to run it.** Two ways, and you can pick either: check the author's deployment in a browser with nothing installed, or run the whole thing yourself in about two minutes and get your own contract and your own receipts. Both are below.
 
-**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT.
+**Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) was written on 22 December 2026, also inside the window.
 
 ## Path 1: check it in a browser (nothing to install)
 
@@ -34,7 +34,7 @@ One limit of this path, stated plainly: that deployment accepts receipts only fr
 
 Requirements: Node 22 is what every run in this repository used. Node 20 or newer is claimed and untested on 20. Rust and the Stellar CLI are needed only if you want to build the contract yourself; `npm run registry:deploy` does not need them, because the compiled wasm is committed.
 
-It also needs internet access to four services: friendbot, which funds the throwaway accounts; Horizon, which the indexer reads transactions from; the Stellar DEX, where `npm run setup` buys testnet USDC; and the x402 facilitator, which verifies and settles each payment. Without them `npm run setup` and the payments fail, and there is nothing to fall back on.
+It also needs internet access to five services: friendbot, which funds the throwaway accounts; Horizon, which the indexer reads transactions from; Soroban RPC, which the indexer reads the receipt contract from; the Stellar DEX, where `npm run setup` buys testnet USDC; and the x402 facilitator, which verifies and settles each payment. Without them `npm run setup` and the payments fail, and there is nothing to fall back on.
 
 `./demo.sh` needs bash and curl, so macOS and Linux are fine and plain Windows is not.
 
@@ -78,12 +78,13 @@ HORIZON_URL=               # the Horizon endpoint the indexer reads
 REGISTRY_CONTRACT_ID=      # written by npm run registry:deploy; empty means no on-chain receipt
 ```
 
-`SOROBAN_RPC_URL` is optional and defaults to `https://soroban-testnet.stellar.org`; `npm run registry:deploy` and the server read it but never write it.
+`SOROBAN_RPC_URL` is optional and defaults to `https://soroban-testnet.stellar.org`; `npm run registry:deploy`, the server and the indexer read it but never write it.
 
 ## What is unfinished or mocked
 
 - The two paid endpoints return demo data. The payments are real; the answers are not useful yet.
-- The indexer reads Horizon, not the contract, so the dashboard shows the indexer's numbers rather than the contract's totals.
+- The indexer reads the contract per payment, but the two numbers are not reconciled automatically. Each counted payment shows the receipt index the contract holds for it, and the contract's own count and per-endpoint totals are shown next to the server's, so a reader can compare them; nothing fails the build when they disagree. The contract's totals also include receipts whose payments the server never logged, such as the two written by hand.
+- Reading the contract costs one Soroban RPC simulation per receipt plus one per endpoint per indexer pass, so it is capped at the newest 25 receipts and is off entirely when `REGISTRY_CONTRACT_ID` is empty.
 - The registry write happens alongside the server's own `data/payments.jsonl`, fire and forget, and is off unless `REGISTRY_CONTRACT_ID` is set. The first two receipts were written by hand before that existed. It lands a few seconds after the payment, so if you read the contract the instant a payment returns you may still see the previous count.
 - The contract deployed in Path 1 accepts receipts only from the author's seller address, so it will refuse yours. `npm run registry:deploy` gives you your own instance in one command, which is the path a judge should use.
 - The Docker path (`Dockerfile`, `docker-compose.yml`) is provided and has never been run. The machine this was built on has no Docker. The local path above is the one that was tested.
@@ -108,17 +109,18 @@ The committed wasm is that build: 4599 bytes, sha256 starting `c24ec644242390354
 ## What is in here
 
 - **Paid API** (`src/server.js`). Answers two endpoints only after a facilitator settles a USDC payment over x402, and logs the 402 with its payment requirements.
-- **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC credit inside it: right payee, right amount. Anything that does not match is marked and never counted.
-- **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, refreshed every two seconds.
+- **Indexer** (`src/indexer.js`). Reads each transaction back from Horizon and checks the USDC credit inside it (right payee, right amount), and finds the same payment in the registry contract. Anything that does not match is marked and never counted.
+- **Dashboard** (`src/dashboard/`). Revenue per endpoint and per paying agent, the contract's own count and totals, and the receipt index for each payment, refreshed every two seconds.
 - **Registry write** (`src/registry.js`). Submits the receipt to the contract over Soroban RPC after a settle.
+- **Registry read** (`src/registry-read.js`). Simulates `count`, `total_for_endpoint` and `get` against the contract over Soroban RPC, with no keys and no transaction, so the dashboard can show what the chain says.
 - **Receipt registry** (`contracts/receipt-registry/`). The Soroban contract, in Rust, with eight tests.
 - **Contract deploy** (`scripts/deploy-registry.mjs`). Uploads, creates and inits your own contract instance, then wires it into `.env`. It uses `contracts/receipt-registry/receipt_registry.wasm`, which is committed so the command works with Node alone.
 - **Gate check** (`scripts/gate-check.sh`, `demo.sh`). The four checks above, in one command.
 
 ## Next
 
-1. Have the indexer read the registry, so the dashboard's totals come from the chain rather than Horizon alone.
-2. Give the endpoints real answers instead of demo data.
+1. Give the endpoints real answers instead of demo data.
+2. Make a disagreement between the contract and the server's log fail the gate check, rather than only being visible on the dashboard.
 3. Run the Docker path on a machine that has Docker, or drop it.
 
 ## License

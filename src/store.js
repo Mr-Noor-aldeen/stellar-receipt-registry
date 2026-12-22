@@ -1,6 +1,8 @@
-// Append-only event log. Two event types: "settled" (the server just got a
-// successful settle from the facilitator) and "confirmed" (the indexer saw the
-// transaction on chain). The dashboard counts only confirmed rows.
+// Append-only event log. "settled" is the server's own record of a successful
+// settle from the facilitator. The indexer adds "confirmed" (Horizon saw the
+// transaction), "verified" (the USDC transfer matches), "receipt" (the registry
+// contract holds this payment) and "registry" (the contract's own count and
+// totals). The dashboard counts only rows the chain verified.
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -60,6 +62,11 @@ export function reduce(events) {
     if (event.type === "failed") {
       row.chain_failed = event.reason;
     }
+    if (event.type === "receipt") {
+      row.contract_verified = true;
+      row.receipt_index = event.receipt_index;
+      row.receipt_endpoint = event.endpoint_symbol;
+    }
     if (event.type === "confirmed") {
       row.ledger = event.ledger;
       row.horizon_created_at = event.horizon_created_at;
@@ -75,6 +82,8 @@ export function reduce(events) {
   // the transaction, not taken from the server's log.
   const confirmed = all.filter((row) => row.chain_verified);
   const rejected = all.filter((row) => row.chain_mismatch || row.chain_failed);
+  // The newest snapshot of the contract's own numbers, if the indexer read one.
+  const registry = [...events].reverse().find((event) => event.type === "registry") || null;
   const byEndpoint = new Map();
   for (const row of confirmed) {
     const entry = byEndpoint.get(row.endpoint) || {
@@ -95,7 +104,18 @@ export function reduce(events) {
       rejected_payments: rejected.length,
       amount_atomic: confirmed.reduce((sum, row) => sum + Number(row.verified_amount_atomic || 0), 0),
       distinct_payers: new Set(confirmed.map((row) => row.payer).filter(Boolean)).size,
+      // How many of the counted payments the registry contract also holds. When
+      // no contract is configured this is 0 and the dashboard says so.
+      in_contract: confirmed.filter((row) => row.contract_verified).length,
     },
+    registry: registry
+      ? {
+          contract: registry.contract,
+          count: registry.count,
+          totals: registry.totals,
+          read_at: registry.read_at,
+        }
+      : null,
     endpoints: [...byEndpoint.values()].map((entry) => ({
       endpoint: entry.endpoint,
       payments: entry.payments,

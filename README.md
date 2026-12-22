@@ -8,6 +8,15 @@
 
 **The two paid endpoints.** `/api/summarize?text=...` returns the first sentences of what you send, with word and keyword counts: extractive, deterministic, no model and no key. `/api/price-feed?asset=XLM` returns the mid price of the XLM/USDC order book read from the Stellar DEX through Horizon, with the best bid, best ask and spread it came from, so the number can be checked against the book it came from. Any other asset is refused rather than invented.
 
+**Check the price yourself.** The endpoint's number is the mid of the best bid and the best ask on that book, so you can recompute it from Horizon without paying:
+
+```bash
+curl -s 'https://horizon-testnet.stellar.org/order_book?selling_asset_type=native&buying_asset_type=credit_alphanum4&buying_asset_code=USDC&buying_asset_issuer=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5&limit=1' \
+  | jq '{best_bid: .bids[0].price, best_ask: .asks[0].price, mid: ((.bids[0].price|tonumber) + (.asks[0].price|tonumber)) / 2}'
+```
+
+The `price_usd` the endpoint returns is that `mid`, rounded to seven decimals, for as long as its ten second cache holds. Run on 22 December 2026 it printed best bid 0.1162945, best ask 0.117115, mid 0.1167047, and a paid call to `/api/price-feed` returned 0.1167047.
+
 **Disclosure.** The paid API, indexer and dashboard code predates the submission window and was proven on testnet on 11 and 12 December 2026; the Soroban receipt registry, its eight tests, the server-side registry write, the documentation and every transaction cited here were written inside the window, on or after 14 December 2026 at 21:00 PKT. The indexer reading the registry contract (`src/registry-read.js` and the contract step in `src/indexer.js`) and the two endpoints returning real answers instead of demo data were written on 22 December 2026, also inside the window.
 
 ## Path 1: check it in a browser (nothing to install)
